@@ -28,3 +28,4 @@ logs/
 .idea/
 *.iml
 .vscode/
+gradle/wrapper/gradle-wrapper.jar
