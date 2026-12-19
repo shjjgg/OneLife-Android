@@ -1,0 +1,92 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Upstream SDL2 checkout, resolved relative to the repo root.
+def upstreamDir = rootProject.file('../upstream')
+
+android {
+    namespace "com.oneline.android"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.oneline.android"
+        minSdkVersion 24
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0"
+        ndkVersion "27.0.12077973"
+
+        ndk {
+            // Primary target: modern 64-bit Android devices.
+            abiFilters 'arm64-v8a'
+        }
+
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_PLATFORM=android-24",
+                          "-DANDROID_STL=c++_static"
+                cFlags "-Wno-unused-parameter"
+                cppFlags "-std=c++14", "-fexceptions", "-frtti"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            jniDebuggable true
+            // Keep symbols in debug builds so tombstone stacks are readable.
+            packagingOptions {
+                jniLibs {
+                    keepDebugSymbols += ['arm64-v8a/libmain.so',
+                                         'arm64-v8a/libSDL.so',
+                                         'arm64-v8a/libSDL2.so']
+                }
+            }
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'),
+                          'proguard-rules.pro'
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "${projectDir}/src/main/jni/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    sourceSets {
+        main {
+            // Reuse SDL2's stock Android frontend (SDLActivity, SDLSurface,
+            // audio/controller/keyboard glue) instead of forking it.
+            java.srcDirs += "${upstreamDir}/SDL2/android-project/app/src/main/java"
+            res.srcDirs += "${upstreamDir}/SDL2/android-project/app/src/main/res"
+            assets.srcDirs += "${projectDir}/src/main/assets"
+        }
+    }
+
+    // Large bundled data is stored compressed; extraction happens once on
+    // first launch. Do not fail the build on unresolved lint issues.
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA']
+        }
+        jniLibs {
+            // Keep uncompressed .so extracted to filesDir; matches SDLActivity
+            // loading from the nativeLibraryDir.
+            useLegacyPackaging = true
+        }
+    }
+}
+
+dependencies {
+    // No external runtime dependencies: SDL2 frontend is plain android APIs.
+}

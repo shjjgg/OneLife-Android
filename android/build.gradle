@@ -1,0 +1,5 @@
+// Top-level build file. Plugin versions are pinned here so the module build
+// file stays declarative.
+plugins {
+    id 'com.android.application' version '8.7.0' apply false
+}

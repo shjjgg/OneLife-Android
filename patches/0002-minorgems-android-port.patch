@@ -1,0 +1,75 @@
+diff --git a/game/platforms/SDL/gameSDL.cpp b/game/platforms/SDL/gameSDL.cpp
+index 59fe688..02446b1 100644
+--- a/game/platforms/SDL/gameSDL.cpp
++++ b/game/platforms/SDL/gameSDL.cpp
+@@ -19,13 +19,22 @@
+ // must do this before SDL include to prevent WinMain linker errors on win32
+ int mainFunction( int inArgCount, char **inArgs );
+ 
++#ifndef __ANDROID__
++// On Android the SDL2 frontend launches libmain.so through SDL_main, which
++// is provided by the Android port glue (AndroidMain.cpp).
+ int main( int inArgCount, char **inArgs ) {
+     return mainFunction( inArgCount, inArgs );
+     }
++#endif
+ 
+ 
+ #include <SDL/SDL.h>
+ 
++#ifdef __ANDROID__
++#include "GlesContextSetup.h"
++#include "TouchController.h"
++#endif
++
+ 
+ 
+ #include "minorGems/graphics/openGL/ScreenGL.h"
+@@ -1601,6 +1610,15 @@ int mainFunction( int inNumArgs, char **inArgs ) {
+     
+     int sdlResult = SDL_Init( flags );
+ 
++#ifdef __ANDROID__
++    // Pin the fixed-function GLES1 context and install the touch->mouse
++    // mapping before the first window/surface is created.
++    if( sdlResult >= 0 ) {
++        onelineSetupGles1Context();
++        onelineTouchInit();
++        }
++#endif
++
+ 
+     // do this mac check after initing SDL,
+     // since it causes various Mac frameworks to be loaded (which can
+@@ -1770,9 +1788,13 @@ int mainFunction( int inNumArgs, char **inArgs ) {
+ 
+         
+ 
++#ifndef __ANDROID__
++    // On Android the durable file + logcat logger is installed by the port
++    // glue (AndroidLog.cpp); do not replace it with a plain FileLog here.
+     AppLog::setLog( new FileLog( "log.txt" ) );
++#endif
+     AppLog::setLoggingLevel( Log::DETAIL_LEVEL );
+-    
++
+     AppLog::info( "New game starting up" );
+     
+ 
+diff --git a/graphics/openGL/glInclude.h b/graphics/openGL/glInclude.h
+index e477c43..d4c5c43 100644
+--- a/graphics/openGL/glInclude.h
++++ b/graphics/openGL/glInclude.h
+@@ -23,6 +23,12 @@
+ #include <GL/glu.h>
+ 
+ 
++#elif defined(__ANDROID__)
++
++// Android port: name/type translation for the fixed-function path lives in
++// the port compatibility header (GLES1 mappings, ARB multitexture, double
++// -> float entry points).
++#include "gles_compat.h"
+ 
+ 
+ #else

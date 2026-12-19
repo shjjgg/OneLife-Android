@@ -1,0 +1,89 @@
+diff --git a/gameSource/LivingLifePage.cpp b/gameSource/LivingLifePage.cpp
+index 562378f..dbeef88 100644
+--- a/gameSource/LivingLifePage.cpp
++++ b/gameSource/LivingLifePage.cpp
+@@ -4394,59 +4394,59 @@ LivingLifePage::LivingLifePage()
+                               "// Valid modifiers: ctrl, shift, alt.\n\n\n"
+                               "// Movement";
+ 
+-    KeybindManager::registerAction( "moveUp", "UP", "w", { .type = KEY_ONLY, .preComment = infoComment } );
+-    KeybindManager::registerAction( "moveLeft", "LEFT", "a", { .type = KEY_ONLY } );
+-    KeybindManager::registerAction( "moveDown", "DOWN", "s", { .type = KEY_ONLY } );
+-    KeybindManager::registerAction( "moveRight", "RIGHT", "d", { .type = KEY_ONLY } );
+-    KeybindManager::registerAction( "alphaBelow", "BELOW", "space", { .type = KEY_ONLY, .postComment = "" } );
++    KeybindManager::registerAction( "moveUp", "UP", "w", { KEY_ONLY, infoComment, NULL } );
++    KeybindManager::registerAction( "moveLeft", "LEFT", "a", { KEY_ONLY, NULL, NULL } );
++    KeybindManager::registerAction( "moveDown", "DOWN", "s", { KEY_ONLY, NULL, NULL } );
++    KeybindManager::registerAction( "moveRight", "RIGHT", "d", { KEY_ONLY, NULL, NULL } );
++    KeybindManager::registerAction( "alphaBelow", "BELOW", "space", { KEY_ONLY, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "alphaModifier", "ALPHA", "shift", { .type = MODIFIER_ONLY, .preComment = "// Modifiers" } );
+-    KeybindManager::registerAction( "betaModifier", "BETA", "ctrl", { .type = MODIFIER_ONLY, .postComment = "" } );
++    KeybindManager::registerAction( "alphaModifier", "ALPHA", "shift", { MODIFIER_ONLY, "// Modifiers", NULL } );
++    KeybindManager::registerAction( "betaModifier", "BETA", "ctrl", { MODIFIER_ONLY, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "useHat", "USE", "ctrl+t", { .preComment = "// Hat slot" } );
++    KeybindManager::registerAction( "useHat", "USE", "ctrl+t", { DEFAULT_TYPE, "// Hat slot", NULL } );
+     KeybindManager::registerAction( "useHatReplace", "REPLACE", "ctrl+shift+t" );
+-    KeybindManager::registerAction( "useHatRemv", "REMV", "", { .postComment = "" } );
++    KeybindManager::registerAction( "useHatRemv", "REMV", "", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "useTop", "USE", "shift+t", { .preComment = "// Top slot" } );
++    KeybindManager::registerAction( "useTop", "USE", "shift+t", { DEFAULT_TYPE, "// Top slot", NULL } );
+     KeybindManager::registerAction( "useTopReplace", "REPLACE", "" );
+-    KeybindManager::registerAction( "useTopRemv", "REMV", "", { .postComment = "" } );
++    KeybindManager::registerAction( "useTopRemv", "REMV", "", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "useBottom", "USE", "t", { .preComment = "// Bottom slot" } );
++    KeybindManager::registerAction( "useBottom", "USE", "t", { DEFAULT_TYPE, "// Bottom slot", NULL } );
+     KeybindManager::registerAction( "useBottomReplace", "REPLACE", "" );
+-    KeybindManager::registerAction( "useBottomRemv", "REMV", "", { .postComment = "" } );
++    KeybindManager::registerAction( "useBottomRemv", "REMV", "", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "useBackpack", "USE", "q", { .preComment = "// Backpack" } );
++    KeybindManager::registerAction( "useBackpack", "USE", "q", { DEFAULT_TYPE, "// Backpack", NULL } );
+     KeybindManager::registerAction( "useBackpackReplace", "REPLACE", "shift+q" );
+ 
+     KeybindManager::registerAction( "selfBackpackTransRemv", "TRANS/REMV", "b" );
+ 
+-    KeybindManager::registerAction( "eatSelf", "EAT/SELF", "e", { .preComment = "// Player actions" } );
++    KeybindManager::registerAction( "eatSelf", "EAT/SELF", "e", { DEFAULT_TYPE, "// Player actions", NULL } );
+     KeybindManager::registerAction( "removeClothing", "REMOVE CLOTHING", "shift+e" );
+-    KeybindManager::registerAction( "pickUpBaby", "PICK UP BABY", "c", { .postComment = "" } );
++    KeybindManager::registerAction( "pickUpBaby", "PICK UP BABY", "c", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "coordinatesToggle", "COORDINATES PANEL", "g", { .preComment = "// Panels" } );
++    KeybindManager::registerAction( "coordinatesToggle", "COORDINATES PANEL", "g", { DEFAULT_TYPE, "// Panels", NULL } );
+     KeybindManager::registerAction( "yumFinder", "YUM FINDER", "y" );
+     KeybindManager::registerAction( "objectSearchToggle", "OBJECT SEARCH PANEL", "j" );
+-    KeybindManager::registerAction( "familyDisplayToggle", "FAMILY DISPLAY PANEL", "p", { .postComment = "" } );
++    KeybindManager::registerAction( "familyDisplayToggle", "FAMILY DISPLAY PANEL", "p", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "sayCommand", "SAY COMMAND", "/", { .preComment = "// Chat" } );
+-    KeybindManager::registerAction( "openChat", "OPEN CHAT", "enter", { .postComment = "" } );
++    KeybindManager::registerAction( "sayCommand", "SAY COMMAND", "/", { DEFAULT_TYPE, "// Chat", NULL } );
++    KeybindManager::registerAction( "openChat", "OPEN CHAT", "enter", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "minitechMinimize", "MINIMIZE CRAFTING GUIDE", "v", { .preComment = "// Crafting guide" } );
++    KeybindManager::registerAction( "minitechMinimize", "MINIMIZE CRAFTING GUIDE", "v", { DEFAULT_TYPE, "// Crafting guide", NULL } );
+     KeybindManager::registerAction( "minitechSwitchMode", "SWITCH USE/MAKE MODE", "ctrl+v" );
+     KeybindManager::registerAction( "minitechPageNext", "CRAFTING GUIDE NEXT PAGE", "tab" );
+     KeybindManager::registerAction( "minitechPagePrev", "CRAFTING GUIDE PREV PAGE", "shift+tab" );
+     KeybindManager::registerAction( "minitechNextObj", "CRAFTING GUIDE NEXT OBJECT", "ctrl+x" );
+-    KeybindManager::registerAction( "minitechPrevObj", "CRAFTING GUIDE PREV OBJECT", "ctrl+z", { .postComment = "" } );
++    KeybindManager::registerAction( "minitechPrevObj", "CRAFTING GUIDE PREV OBJECT", "ctrl+z", { DEFAULT_TYPE, NULL, "" } );
+ 
+-    KeybindManager::registerAction( "xray", "X-RAY MODE", "x", { .preComment = "// View" } );
++    KeybindManager::registerAction( "xray", "X-RAY MODE", "x", { DEFAULT_TYPE, "// View", NULL } );
+     KeybindManager::registerAction( "hideHud", "HIDE HUD", "`" );
+     KeybindManager::registerAction( "hintBack", "HINT BACK", "z" );
+     KeybindManager::registerAction( "nameLabels", "PLAYER NAMES", "n" );
+     KeybindManager::registerAction( "stopCamera", "STOP CAMERA", "f" );
+-    KeybindManager::registerAction( "gridToggle", "GRID TOGGLE", "shift+k", { .postComment = "" });
++    KeybindManager::registerAction( "gridToggle", "GRID TOGGLE", "shift+k", { DEFAULT_TYPE, NULL, "" });
+ 
+-    KeybindManager::registerAction( "modKey", "MOD KEY", "e", { .type = KEY_ONLY, .preComment = "// Hold to make left clicks act as right clicks when keyboard actions are disabled.\n// Requires eKeyForRightClick.ini = 1." } );
++    KeybindManager::registerAction( "modKey", "MOD KEY", "e", { KEY_ONLY, "// Hold to make left clicks act as right clicks when keyboard actions are disabled.\n// Requires eKeyForRightClick.ini = 1.", NULL } );
+ 
+ 
+ 

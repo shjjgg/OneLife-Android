@@ -1,0 +1,5 @@
+#!/bin/sh
+# Wrapper launcher delegating to the gradle-wrapper.jar checked in beside it.
+# Generated for the OneLife-Android port; do not edit by hand.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec java -jar "${DIR}/gradle/wrapper/gradle-wrapper.jar" "$@"

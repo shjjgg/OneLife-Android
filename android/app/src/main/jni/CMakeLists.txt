@@ -1,0 +1,142 @@
+cmake_minimum_required(VERSION 3.22)
+project(onelife C CXX)
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+# ONELIFE_UPSTREAM_DIR points at the fetched upstream sources
+# (OneLife / OneLifeData7 / minorGems / SDL2 / sdl12-compat).
+if(NOT DEFINED ONELIFE_UPSTREAM_DIR)
+    set(ONELIFE_UPSTREAM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../upstream")
+endif()
+get_filename_component(ONELIFE_UPSTREAM_DIR "${ONELIFE_UPSTREAM_DIR}" ABSOLUTE)
+set(SDL2_SOURCE_DIR     "${ONELIFE_UPSTREAM_DIR}/SDL2")
+set(SDL12_COMPAT_DIR    "${ONELIFE_UPSTREAM_DIR}/sdl12-compat")
+set(PORT_DIR            "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../port")
+get_filename_component(PORT_DIR "${PORT_DIR}" ABSOLUTE)
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/onlife_sources.cmake)
+
+# ---------------------------------------------------------------------------
+# SDL2: shared native library (Android video/audio/input/GL backend)
+# ---------------------------------------------------------------------------
+set(SDL_SHARED ON  CACHE BOOL "" FORCE)
+set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+set(SDL_TEST   OFF CACHE BOOL "" FORCE)
+set(SDL_VULKAN OFF CACHE BOOL "" FORCE)
+set(SDL_RENDER_D3D OFF CACHE BOOL "" FORCE)
+set(SDL_RENDER_METAL OFF CACHE BOOL "" FORCE)
+
+add_subdirectory("${SDL2_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/SDL2-build")
+
+# ---------------------------------------------------------------------------
+# sdl12-compat: official SDL1.2 -> SDL2 bridge (shared libSDL.so)
+#
+# The game source stays written against the SDL1.2 API. This single-C-file
+# compatibility layer translates those calls onto the SDL2 library above.
+# ---------------------------------------------------------------------------
+add_library(SDL12-compat SHARED
+    "${SDL12_COMPAT_DIR}/src/SDL12_compat.c"
+)
+
+target_include_directories(SDL12-compat PRIVATE
+    "${SDL2_SOURCE_DIR}/include"
+    "${SDL12_COMPAT_DIR}/include"
+    "${SDL12_COMPAT_DIR}/src"
+)
+
+target_compile_definitions(SDL12-compat PRIVATE
+    _REENTRANT
+    _GNU_SOURCE
+)
+
+target_compile_options(SDL12-compat PRIVATE
+    -Wno-unused-parameter
+    -Wno-unused-variable
+    -Wno-deprecated-declarations
+)
+
+target_link_libraries(SDL12-compat PRIVATE
+    SDL2::SDL2
+    dl
+)
+
+set_target_properties(SDL12-compat PROPERTIES
+    OUTPUT_NAME "SDL"
+    POSITION_INDEPENDENT_CODE ON
+)
+
+# ---------------------------------------------------------------------------
+# Game native library -> libmain.so (SDLActivity default main library name)
+# ---------------------------------------------------------------------------
+# Client sources are listed relative to upstream/OneLife; minorGems sources
+# relative to upstream/minorGems. Rewrite them to absolute paths.
+set(MAIN_GAME_SOURCES "")
+foreach(src IN LISTS ONELIFE_CLIENT_SOURCES)
+    list(APPEND MAIN_GAME_SOURCES "${ONELIFE_UPSTREAM_DIR}/OneLife/${src}")
+endforeach()
+foreach(src IN LISTS MINORGEMS_SOURCES)
+    list(APPEND MAIN_GAME_SOURCES "${ONELIFE_UPSTREAM_DIR}/minorGems/${src}")
+endforeach()
+
+add_library(main SHARED
+    ${MAIN_GAME_SOURCES}
+    # Android port glue (entry, asset extraction, touch controller, logging)
+    ${PORT_DIR}/android/AndroidMain.cpp
+    ${PORT_DIR}/android/AndroidFiles.cpp
+    ${PORT_DIR}/android/AndroidLog.cpp
+    ${PORT_DIR}/touch/TouchController.cpp
+    ${PORT_DIR}/gles/GlesContextSetup.cpp
+)
+
+set_target_properties(main PROPERTIES
+    # C++14: upstream code still uses the `register` storage class.
+    CXX_STANDARD 14
+    CXX_STANDARD_REQUIRED ON
+    POSITION_INDEPENDENT_CODE ON
+    LINK_FLAGS "-Wl,-soname,libmain.so"
+)
+
+target_include_directories(main PRIVATE
+    "${ONELIFE_UPSTREAM_DIR}/OneLife/gameSource"
+    "${ONELIFE_UPSTREAM_DIR}/OneLife/commonSource"
+    # Headers are included as "minorGems/...", so the include root is the
+    # upstream parent directory.
+    "${ONELIFE_UPSTREAM_DIR}"
+    # SDL1.2 headers served by the compatibility layer
+    "${SDL12_COMPAT_DIR}/include"
+    # SDL2 headers for the handful of port TUs that call SDL2 directly
+    "${SDL2_SOURCE_DIR}/include"
+    "${PORT_DIR}/android"
+    "${PORT_DIR}/touch"
+    "${PORT_DIR}/gles"
+)
+
+target_compile_definitions(main PRIVATE
+    __ANDROID__=1
+    ANDROID=1
+    DISABLE_DISCORD=1
+)
+
+target_compile_options(main PRIVATE
+    -Wno-write-strings
+    -Wno-null-pointer-arithmetic
+    -Wno-unused-parameter
+    -Wno-unused-variable
+    -Wno-deprecated-declarations
+    -fexceptions
+    -frtti
+)
+
+target_link_options(main PRIVATE -static-libstdc++)
+
+target_link_libraries(main PRIVATE
+    SDL12-compat
+    SDL2::SDL2
+    GLESv1_CM
+    EGL
+    log
+    android
+    z
+    dl
+)
