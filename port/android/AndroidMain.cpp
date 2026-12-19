@@ -15,7 +15,10 @@
 
 #ifdef __ANDROID__
 
+#include <SDL.h>
 #include <SDL_main.h>
+#include <exception>
+#include <string>
 
 /* Defined in the upstream SDL platform backend (gameSDL.cpp). */
 extern int mainFunction(int inNumArgs, char **inArgs);
@@ -37,10 +40,23 @@ extern "C" int SDL_main(int argc, char *argv[]) {
     if (missing > 0) {
         // Asset extraction should have run on the Java side before this
         // point. Record it loudly; the external log collector picks it up.
-        printf("OneLife: warning, %d expected data entries missing\n", missing);
+        onelog_info("warning: %d expected data entries missing", missing);
     }
 
-    int rc = mainFunction(argc, argv);
+    onelog_info("entering mainFunction, argc=%d", argc);
+
+    int rc = -1;
+    try {
+        rc = mainFunction(argc, argv);
+    } catch (const std::exception &e) {
+        onelog_info("C++ exception in mainFunction: %s", e.what());
+    } catch (...) {
+        onelog_info("unknown C++ exception in mainFunction");
+    }
+
+    const char *sdlErr = SDL_GetError();
+    onelog_info("mainFunction returned rc=%d, SDL error=%s",
+                rc, sdlErr != NULL && sdlErr[0] != '\0' ? sdlErr : "(none)");
 
     onelineTouchShutdown();
     return rc;

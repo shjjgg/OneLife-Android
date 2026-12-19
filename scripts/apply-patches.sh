@@ -29,5 +29,6 @@ apply() {
 apply "${PATCH_DIR}/0001-sdl12-compat-android-dlopen.patch" "${UPSTREAM}/sdl12-compat"
 apply "${PATCH_DIR}/0002-minorgems-android-port.patch"     "${UPSTREAM}/minorGems"
 apply "${PATCH_DIR}/0003-onelife-keybind-positional-init.patch" "${UPSTREAM}/OneLife"
+apply "${PATCH_DIR}/0004-onelife-init-stage-markers.patch" "${UPSTREAM}/OneLife"
 
 echo "[apply-patches] done."

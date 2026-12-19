@@ -32,6 +32,9 @@ void onelog_init(const char *logDir);
 /* Absolute path of the current durable log file. */
 const char *onelog_path(void);
 
+/* printf-style informational message routed to the durable log + logcat. */
+void onelog_info(const char *fmt, ...);
+
 /* Dump GL context information (vendor/renderer/version/extensions). */
 void onelog_gl_info(void);
 

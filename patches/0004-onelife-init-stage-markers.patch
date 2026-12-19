@@ -1,0 +1,64 @@
+diff --git a/gameSource/game.cpp b/gameSource/game.cpp
+index 642e920..71e1346 100644
+--- a/gameSource/game.cpp
++++ b/gameSource/game.cpp
+@@ -612,12 +612,14 @@ void initFrameDrawer( int inWidth, int inHeight, int inTargetFrameRate,
+ 
+     
+ 
++    AppLog::infoF( "stage: cursor/grab/mouse reporting" );
+     setCursorVisible( true );
+     grabInput( false );
+-    
++
+     // world coordinates
+     setMouseReportingMode( true );
+-    
++
++    AppLog::infoF( "stage: fonts start" );
+     
+     
+     mainFontReview = new Font( getFontTGAFileName(), 4, 8, false, 16 );
+@@ -650,8 +652,9 @@ void initFrameDrawer( int inWidth, int inHeight, int inTargetFrameRate,
+     pencilErasedFont->setMinimumPositionPrecision( 1 );
+ 
+     pencilErasedFont->copySpacing( pencilFont );
+-    
+-    
++
++    AppLog::infoF( "stage: fonts done" );
++
+     float mouseSpeedSetting = 1.0f;
+     
+     int musicOffSetting = 0;
+@@ -720,8 +723,9 @@ void initFrameDrawer( int inWidth, int inHeight, int inTargetFrameRate,
+                                     "requiredVersionNumber",
+                                     "autoUpdateURL" };
+     
++    AppLog::infoF( "stage: pages start" );
+     getServerAddressPage = new ServerActionPage( reflectorURL,
+-                                                 "reflect", 
++                                                 "reflect",
+                                                  4, resultNamesA, false );
+     
+     
+@@ -759,7 +763,8 @@ void initFrameDrawer( int inWidth, int inHeight, int inTargetFrameRate,
+     delete [] reviewURL;
+     
+     geneticHistoryPage = new GeneticHistoryPage();
+-    
++
++    AppLog::infoF( "stage: pages done" );
+ 
+     // 0 music headroom needed, because we fade sounds before playing music
+     setVolumeScaling( 10, 0 );
+@@ -768,7 +773,8 @@ void initFrameDrawer( int inWidth, int inHeight, int inTargetFrameRate,
+     
+     char rebuilding;
+     
+-    int numSprites = 
++    AppLog::infoF( "stage: sprite bank init" );
++    int numSprites =
+         initSpriteBankStart( &rebuilding );
+                         
+     if( rebuilding ) {

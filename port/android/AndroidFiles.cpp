@@ -43,13 +43,30 @@ const char *onelineGetExternalDataRoot(void) {
     return extRoot;
 }
 
+/*
+ * Directories the game itself creates at runtime when it writes settings,
+ * cached ground tiles, reverb convolution data and cached photos. They are
+ * pre-created under the app-private data root (the working directory the
+ * native side chdir()s into) so every self-created file/dir lands in
+ * Android/data/<package>/files rather than anywhere else.
+ */
+static const char *kRuntimeDirs[] = {
+    "settings",       // SettingsManager setting files (ini/account)
+    "logs",           // local game-side working logs (durable log is external)
+    "reverbCache",    // soundBank: convolution reverb cache
+    "groundTileCache",// groundSprites: cached biome tiles
+    "photoCache",     // photoCache: cached downloaded photos
+    NULL
+};
+
 int onelinePrepareDataRoot(void) {
     const char *root = onelineGetDataRoot();
     if (chdir(root) != 0) {
         return -1;
     }
-    mkdir("settings", 0771);
-    mkdir("logs", 0771);
+    for (int i = 0; kRuntimeDirs[i] != NULL; ++i) {
+        mkdir(kRuntimeDirs[i], 0771);
+    }
     return 0;
 }
 

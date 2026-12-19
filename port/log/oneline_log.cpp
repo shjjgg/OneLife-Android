@@ -18,6 +18,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <unwind.h>
+#include <dlfcn.h>
 
 static char logPath[512] = {0};
 
@@ -72,6 +74,42 @@ void crashWrite(const char *msg, size_t len) {
     __android_log_write(ANDROID_LOG_FATAL, "OneLife", msg);
 }
 
+/* Collector for the libunwind trace. */
+struct UnwindState {
+    void **frames;
+    int capacity;
+    int count;
+};
+
+static _Unwind_Reason_Code unwindTrace(_Unwind_Context *ctx, void *arg) {
+    UnwindState *s = (UnwindState *)arg;
+    if (s->count < s->capacity) {
+        s->frames[s->count++] = (void *)_Unwind_GetIP(ctx);
+    }
+    return _URC_NO_REASON;
+}
+
+/* Capture a stack trace and resolve each frame to nearest symbol + offset. */
+void crashBacktrace(void) {
+    void *frames[32];
+    UnwindState state = { frames, 32, 0 };
+    _Unwind_Backtrace(unwindTrace, &state);
+
+    for (int i = 0; i < state.count; ++i) {
+        Dl_info info;
+        char line[256];
+        if (dladdr(frames[i], &info) && info.dli_fname != NULL) {
+            long off = (long)((char *)frames[i] - (char *)info.dli_fbase);
+            const char *sym = info.dli_sname ? info.dli_sname : "?";
+            snprintf(line, sizeof(line), "  #%02d %s %s+0x%lx\n",
+                     i, info.dli_fname, sym, off);
+        } else {
+            snprintf(line, sizeof(line), "  #%02d %p\n", i, frames[i]);
+        }
+        crashWrite(line, strlen(line));
+    }
+}
+
 void crashHandler(int sig, siginfo_t *info, void * /*context*/) {
     char buf[256];
     int n = snprintf(buf, sizeof(buf),
@@ -80,6 +118,7 @@ void crashHandler(int sig, siginfo_t *info, void * /*context*/) {
     if (n > 0) {
         crashWrite(buf, (size_t)n);
     }
+    crashBacktrace();
     signal(sig, SIG_DFL);
     raise(sig);
 }
@@ -112,6 +151,15 @@ void onelog_init(const char *logDir) {
 
 const char *onelog_path(void) {
     return logPath;
+}
+
+void onelog_info(const char *fmt, ...) {
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    AppLog::infoF("%s", buf);
 }
 
 void onelog_gl_info(void) {
