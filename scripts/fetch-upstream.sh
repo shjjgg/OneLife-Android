@@ -17,13 +17,13 @@ fetch_pinned() {
 
     if [ -d "${dir}/.git" ]; then
         echo "[fetch-upstream] ${name}: existing clone, fetching ${ref}"
-        git -C "${dir}" fetch --depth 1 origin "${ref}" || \
+        git -C "${dir}" fetch origin "${ref}" || \
             git -C "${dir}" fetch origin
     else
-        # Partial, shallow clone: CI only needs the pinned tree, not history.
+        # Blob-filtered partial clone: arbitrary pinned SHAs are reachable
+        # on demand without downloading full history.
         echo "[fetch-upstream] ${name}: cloning ${url} @ ${ref}"
-        git clone --no-checkout --depth 1 --filter=blob:none "${url}" "${dir}"
-        git -C "${dir}" fetch --depth 1 origin "${ref}"
+        git clone --no-checkout --filter=blob:none "${url}" "${dir}"
     fi
     git -C "${dir}" checkout --force "${ref}"
     git -C "${dir}" reset --hard "${ref}"
