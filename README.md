@@ -43,13 +43,13 @@ OneLife-Android/
 
 ## 日志与崩溃检测（独立于 App）
 
-App 内 logger（`port/android/AndroidLog.cpp`）每条消息**逐行 flush** 写到 `filesDir/logs/game.log`，并镜像到 logcat 的 `OneLife` tag。
+日志子系统是一个**独立静态库** `oneline-log`（`port/log/oneline_log.{h,cpp}`），与游戏/入口胶水解耦：游戏代码只调用 `onelog_*` 入口，不直接装配上游 `AppLog`/`FileLog`。每条消息**逐行 flush** 写到外部 App 专属目录 `Android/data/<package>/files/logs/game.log`（内部存储仅留给游戏数据），并镜像到 logcat 的 `OneLife` tag。
 
 日志能力包括：
 
 - 启动横幅：数据目录、内核/架构、日志路径；
 - GL 信息：上下文就绪后记录 vendor/renderer/version/extensions；
-- GL 错误轮询：`onelineLogGlError(tag)` 排空 `glGetError` 并归类记录；
+- GL 错误轮询：`onelog_gl_error(tag)` 排空 `glGetError` 并归类记录；
 - 崩溃信号标记：`SIGSEGV/SIGABRT/SIGBUS/SIGFPE/SIGILL/SIGSTKFLT` 触发时先写持久崩溃标记，再交还系统生成 tombstone；
 - 日志按上游 `FileLog` 备份策略滚动，避免单文件无限增长。
 

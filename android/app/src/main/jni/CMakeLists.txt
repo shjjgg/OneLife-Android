@@ -105,12 +105,17 @@ foreach(src IN LISTS MINORGEMS_SOURCES)
     list(APPEND MAIN_GAME_SOURCES "${ONELIFE_UPSTREAM_DIR}/minorGems/${src}")
 endforeach()
 
+# Decoupled logging subsystem: its own static library, separate from the
+# game/app glue. The main target only links against it.
+add_library(oneline-log STATIC
+    ${PORT_DIR}/log/oneline_log.cpp
+)
+
 add_library(main SHARED
     ${MAIN_GAME_SOURCES}
-    # Android port glue (entry, asset extraction, touch controller, logging)
+    # Android port glue (entry, asset extraction, touch controller, context)
     ${PORT_DIR}/android/AndroidMain.cpp
     ${PORT_DIR}/android/AndroidFiles.cpp
-    ${PORT_DIR}/android/AndroidLog.cpp
     ${PORT_DIR}/touch/TouchController.cpp
     ${PORT_DIR}/gles/GlesContextSetup.cpp
 )
@@ -139,6 +144,7 @@ target_include_directories(main PRIVATE
     "${SDL2_SOURCE_DIR}/include"
     "${PORT_DIR}/android"
     "${PORT_DIR}/touch"
+    "${PORT_DIR}/log"
 )
 
 target_compile_definitions(main PRIVATE
@@ -159,7 +165,15 @@ target_compile_options(main PRIVATE
 
 target_link_options(main PRIVATE -static-libstdc++)
 
+target_include_directories(oneline-log PRIVATE
+    "${PORT_DIR}/log"
+    "${PORT_DIR}/gles"
+    "${GL4ES_DIR}/include"
+    "${ONELIFE_UPSTREAM_DIR}"
+)
+
 target_link_libraries(main PRIVATE
+    oneline-log
     SDL12-compat
     SDL2::SDL2
     GL

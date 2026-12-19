@@ -46,8 +46,8 @@ index 59fe688..dbc73bc 100644
          
  
 +#ifndef __ANDROID__
-+    // On Android the durable file + logcat logger is installed by the port
-+    // glue (AndroidLog.cpp); do not replace it with a plain FileLog here.
++    // On Android the durable file + logcat logger is installed by the decoupled
++    // oneline-log module (port/log/oneline_log.cpp); do not replace it here.
      AppLog::setLog( new FileLog( "log.txt" ) );
 +#endif
      AppLog::setLoggingLevel( Log::DETAIL_LEVEL );

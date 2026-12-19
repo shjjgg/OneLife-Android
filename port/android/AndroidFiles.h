@@ -19,11 +19,15 @@ extern "C" {
 /* Absolute path of the app-private data root (created if missing). */
 const char *onelineGetDataRoot(void);
 
+/* App-specific external storage root (Android/data/<package>/files).
+ * Logs are written here so they live under the Android/data directory. */
+const char *onelineGetExternalDataRoot(void);
+
 /* Create settings/logs dirs and chdir() to the data root. Returns 0 on
  * success, non-zero if the root could not be entered. */
 int onelinePrepareDataRoot(void);
 
-/* Directory where durable game logs are written (under data root). */
+/* Directory where durable game logs are written (external data root/logs). */
 const char *onelineGetLogDir(void);
 
 /* Verify that the expected runtime top-level data folders/files are

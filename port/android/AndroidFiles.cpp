@@ -10,6 +10,7 @@
 #include <string.h>
 
 static char dataRoot[512] = {0};
+static char extRoot[512]  = {0};
 static char logDir[512]   = {0};
 
 const char *onelineGetDataRoot(void) {
@@ -22,10 +23,24 @@ const char *onelineGetDataRoot(void) {
             strncpy(dataRoot, internal, sizeof(dataRoot) - 1);
         }
         mkdir(dataRoot, 0771);
-        snprintf(logDir, sizeof(logDir), "%s/logs", dataRoot);
-        mkdir(logDir, 0771);
     }
     return dataRoot;
+}
+
+const char *onelineGetExternalDataRoot(void) {
+    if (extRoot[0] == '\0') {
+        const char *external = SDL_AndroidGetExternalStoragePath();
+        if (external == NULL || external[0] == '\0') {
+            // Fall back to the internal root if external storage is absent.
+            strncpy(extRoot, onelineGetDataRoot(), sizeof(extRoot) - 1);
+        } else {
+            strncpy(extRoot, external, sizeof(extRoot) - 1);
+        }
+        mkdir(extRoot, 0771);
+        snprintf(logDir, sizeof(logDir), "%s/logs", extRoot);
+        mkdir(logDir, 0771);
+    }
+    return extRoot;
 }
 
 int onelinePrepareDataRoot(void) {
@@ -39,7 +54,7 @@ int onelinePrepareDataRoot(void) {
 }
 
 const char *onelineGetLogDir(void) {
-    onelineGetDataRoot();
+    onelineGetExternalDataRoot();
     return logDir;
 }
 

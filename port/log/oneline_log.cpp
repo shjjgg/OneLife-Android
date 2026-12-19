@@ -1,8 +1,7 @@
-#include "AndroidLog.h"
+#include "oneline_log.h"
 
 #ifdef __ANDROID__
 
-#include "AndroidFiles.h"
 #include "minorGems/util/log/AppLog.h"
 #include "minorGems/util/log/FileLog.h"
 #include "minorGems/util/log/Log.h"
@@ -11,6 +10,7 @@
 
 #include <android/log.h>
 #include <sys/utsname.h>
+#include <sys/stat.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
@@ -31,16 +31,14 @@ int levelToPrio(int level) {
     return ANDROID_LOG_DEBUG;
 }
 
-/* FileLog that mirrors every flushed message to the Android logcat buffer.
- * The file write stays durable (one flushed line per message); logcat is the
- * fallback history the external collector reads after a crash. */
+/* FileLog that mirrors every flushed message to the Android logcat buffer. */
 class AndroidFileLog : public FileLog {
 public:
     explicit AndroidFileLog(const char *fileName)
         : FileLog(fileName) {}
 
     void logStringV(const char *inLoggerName, int inLevel,
-                     const char *inFormatString, va_list inArgList) override {
+                    const char *inFormatString, va_list inArgList) override {
         FileLog::logStringV(inLoggerName, inLevel, inFormatString, inArgList);
 
         va_list copy;
@@ -68,7 +66,6 @@ const char *glErrorName(GLenum err) {
 void crashWrite(const char *msg, size_t len) {
     int fd = open(logPath, O_WRONLY | O_APPEND | O_CREAT, 0600);
     if (fd >= 0) {
-        // Ignore partial writes; this is a best-effort crash marker.
         (void)write(fd, msg, len);
         close(fd);
     }
@@ -83,18 +80,20 @@ void crashHandler(int sig, siginfo_t *info, void * /*context*/) {
     if (n > 0) {
         crashWrite(buf, (size_t)n);
     }
-    // Restore default handler and re-raise so the OS produces a tombstone.
     signal(sig, SIG_DFL);
     raise(sig);
 }
 
 }  // namespace
 
-void onelineLogInit(void) {
-    snprintf(logPath, sizeof(logPath), "%s/logs/game.log",
-             onelineGetDataRoot());
+void onelog_init(const char *logDir) {
+    if (logDir != NULL && logDir[0] != '\0') {
+        mkdir(logDir, 0771);
+        snprintf(logPath, sizeof(logPath), "%s/game.log", logDir);
+    } else {
+        snprintf(logPath, sizeof(logPath), "game.log");
+    }
 
-    // AppLog takes ownership of the logger.
     AppLog::setLog(new AndroidFileLog(logPath));
     AppLog::setLoggingLevel(Log::DETAIL_LEVEL);
 
@@ -107,19 +106,15 @@ void onelineLogInit(void) {
     }
 
     AppLog::infoF("=== OneLife Android client starting ===");
-    AppLog::infoF("data root: %s", onelineGetDataRoot());
     AppLog::infoF("kernel: %s arch: %s", release, machine);
     AppLog::infoF("log file: %s", logPath);
 }
 
-const char *onelineLogFilePath(void) {
-    if (logPath[0] == '\0') {
-        onelineLogInit();
-    }
+const char *onelog_path(void) {
     return logPath;
 }
 
-void onelineLogGlInfo(void) {
+void onelog_gl_info(void) {
     const GLubyte *vendor    = glGetString(GL_VENDOR);
     const GLubyte *renderer  = glGetString(GL_RENDERER);
     const GLubyte *version   = glGetString(GL_VERSION);
@@ -138,7 +133,7 @@ void onelineLogGlInfo(void) {
     }
 }
 
-void onelineLogGlError(const char *tag) {
+void onelog_gl_error(const char *tag) {
     GLenum err = glGetError();
     int count = 0;
     while (err != GL_NO_ERROR && count < 8) {
@@ -149,7 +144,7 @@ void onelineLogGlError(const char *tag) {
     }
 }
 
-void onelineLogInstallCrashHandler(void) {
+void onelog_install_crash_handler(void) {
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_sigaction = crashHandler;
