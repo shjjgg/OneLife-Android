@@ -29,3 +29,4 @@ logs/
 *.iml
 .vscode/
 gradle/wrapper/gradle-wrapper.jar
+android/app/src/main/jni/lib/

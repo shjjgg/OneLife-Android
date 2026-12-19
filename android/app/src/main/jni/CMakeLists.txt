@@ -12,6 +12,7 @@ endif()
 get_filename_component(ONELIFE_UPSTREAM_DIR "${ONELIFE_UPSTREAM_DIR}" ABSOLUTE)
 set(SDL2_SOURCE_DIR     "${ONELIFE_UPSTREAM_DIR}/SDL2")
 set(SDL12_COMPAT_DIR    "${ONELIFE_UPSTREAM_DIR}/sdl12-compat")
+set(GL4ES_DIR           "${ONELIFE_UPSTREAM_DIR}/gl4es")
 set(PORT_DIR            "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../port")
 get_filename_component(PORT_DIR "${PORT_DIR}" ABSOLUTE)
 
@@ -67,6 +68,27 @@ set_target_properties(SDL12-compat PROPERTIES
 )
 
 # ---------------------------------------------------------------------------
+# gl4es: desktop OpenGL -> OpenGL ES translation layer
+#
+# The game's fixed-function GL calls (glBegin/glEnd, immediate vertex/color,
+# GL_QUADS, double-precision matrices) are translated by gl4es onto an ES2
+# backend; SDL2 owns the EGL context.
+# ---------------------------------------------------------------------------
+set(ANDROID              ON CACHE BOOL "" FORCE)
+set(NOX11                ON CACHE BOOL "" FORCE)
+set(NO_GBM               ON CACHE BOOL "" FORCE)
+set(USE_ANDROID_LOG      ON CACHE BOOL "" FORCE)
+set(NO_INIT_CONSTRUCTOR  ON CACHE BOOL "" FORCE)
+add_subdirectory("${GL4ES_DIR}" "${CMAKE_BINARY_DIR}/gl4es-build")
+
+# Place gl4es output next to the other game libs so the Android packaging
+# step picks it up (gl4es defaults to its own source tree lib/ folder).
+set_target_properties(GL PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+)
+
+# ---------------------------------------------------------------------------
 # Game native library -> libmain.so (SDLActivity default main library name)
 # ---------------------------------------------------------------------------
 # Client sources are listed relative to upstream/OneLife; minorGems sources
@@ -98,9 +120,10 @@ set_target_properties(main PROPERTIES
 )
 
 target_include_directories(main PRIVATE
-    # GLES overlay first: <GL/gl.h>, <GL/glu.h>, <GL/glut.h> resolve to
-    # the Android compatibility headers before upstream / NDK headers.
+    # Port GL overlay (GLU inline subset / GLUT stubs) wins over gl4es headers.
     "${PORT_DIR}/gles"
+    # gl4es desktop GL headers: <GL/gl.h>, <GL/glext.h>
+    "${GL4ES_DIR}/include"
     "${ONELIFE_UPSTREAM_DIR}/OneLife/gameSource"
     "${ONELIFE_UPSTREAM_DIR}/OneLife/commonSource"
     # Headers are included as "minorGems/...", so the include root is the
@@ -135,10 +158,12 @@ target_link_options(main PRIVATE -static-libstdc++)
 target_link_libraries(main PRIVATE
     SDL12-compat
     SDL2::SDL2
-    GLESv1_CM
+    GL
     EGL
+    GLESv2
     log
     android
     z
     dl
+    m
 )

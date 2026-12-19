@@ -35,5 +35,6 @@ fetch_pinned "OneLifeData7" "${UPSTREAM_DATA7_URL}"   "${UPSTREAM_DATA7_REF}"
 fetch_pinned "minorGems"    "${UPSTREAM_GEMS_URL}"    "${UPSTREAM_GEMS_REF}"
 fetch_pinned "SDL2"         "${SDL2_URL}"             "${SDL2_REF}"
 fetch_pinned "sdl12-compat" "${SDL12_COMPAT_URL}"      "${SDL12_COMPAT_REF}"
+fetch_pinned "gl4es"        "${GL4ES_URL}"            "${GL4ES_REF}"
 
 echo "[fetch-upstream] done. Sources under ${DEST}"

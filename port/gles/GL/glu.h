@@ -1,21 +1,18 @@
 /*
  * Minimal GLU subset for the Android port.
  *
- * The NDK ships no GLU library. The compiled client only uses
- * gluPerspective, gluLookAt and gluProject; these inline implementations
- * follow the standard GLU matrix formulas and operate on double matrices.
+ * gl4es does not ship GLU implementations, only prototypes. The compiled
+ * client uses gluPerspective, gluLookAt and gluProject; these inline
+ * implementations follow the standard GLU matrix formulas and operate on
+ * double matrices. The real GL types come from the gl4es desktop GL header.
  */
 #ifndef ONELIFE_OVERLAY_GL_GLU_H
-#define ONELIFE_GLU_GLU_H
+#define ONELIFE_OVERLAY_GL_GLU_H
 
 #ifdef __ANDROID__
 
 #include <math.h>
-#include <GLES/gl.h>
-
-#ifndef GLdouble
-#define GLdouble GLfloat
-#endif
+#include <GL/gl.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -55,13 +52,11 @@ static inline void gluPerspective(GLdouble fovy, GLdouble aspect,
 static inline void gluLookAt(GLdouble eyeX, GLdouble eyeY, GLdouble eyeZ,
                              GLdouble centerX, GLdouble centerY, GLdouble centerZ,
                              GLdouble upX, GLdouble upY, GLdouble upZ) {
-    /* Forward = eye - center. */
     GLdouble fx = eyeX - centerX, fy = eyeY - centerY, fz = eyeZ - centerZ;
     GLdouble flen = sqrt(fx * fx + fy * fy + fz * fz);
     if (flen == 0.0) { flen = 1.0; }
     fx /= flen; fy /= flen; fz /= flen;
 
-    /* Side = up x forward. */
     GLdouble sx = upY * fz - upZ * fy;
     GLdouble sy = upZ * fx - upX * fz;
     GLdouble sz = upX * fy - upY * fx;
@@ -69,7 +64,6 @@ static inline void gluLookAt(GLdouble eyeX, GLdouble eyeY, GLdouble eyeZ,
     if (slen == 0.0) { slen = 1.0; }
     sx /= slen; sy /= slen; sz /= slen;
 
-    /* Up = forward x side. */
     GLdouble ux = sy * fz - sz * fy;
     GLdouble uy = sz * fx - sx * fz;
     GLdouble uz = sx * fy - sy * fx;

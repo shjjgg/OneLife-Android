@@ -28,6 +28,7 @@ extern "C" int SDL_main(int argc, char *argv[]) {
     }
 
     onelineLogInit();
+    onelineLogInstallCrashHandler();
 
     int missing = onelineVerifyDataLayout();
     if (missing > 0) {
