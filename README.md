@@ -6,7 +6,7 @@
 
 | 层 | 方案 |
 | --- | --- |
-| 图形后端 | 上游固定管线 OpenGL（`glBegin/glEnd` 即时模式），在 Android 上跑 **GLES 1.1** EGL 上下文；SDL2 默认 ES2，启动前由 `port/gles/GlesContextSetup.cpp` 固定 ES1.1 |
+| 图形后端 | 上游固定管线 OpenGL 调用由 **[gl4es](https://github.com/ptitSeb/gl4es)** 翻译成 OpenGL ES2；SDL2 创建 EGL 上下文，gl4es 作为 `libGL.so` 被 `libmain.so` 链接。即时模式/四边形/双重精度矩阵由转译层处理 |
 | SDL 兼容 | 游戏仍按 **SDL 1.2** API 编写；使用官方兼容层 **[sdl12-compat](https://github.com/libsdl-org/sdl12-compat)** 桥接到 SDL2（`libSDL.so` → `libSDL2.so`），不手写翻译层 |
 | 原生入口 | SDL2 Android 前端（`SDLActivity`）从 `libmain.so` 中 `dlsym("SDL_main")` 启动；入口胶水在 `port/android/AndroidMain.cpp` |
 | 触屏适配 | SDL2 已把第一指合成左键鼠标；`port/touch/TouchController.cpp` 监听 SDL 事件：**第二指 = 右键**，**长按静止 400ms = 右键点击**。事件直接推入 SDL 队列，游戏点击/右键管线不变 |
@@ -45,10 +45,18 @@ OneLife-Android/
 
 App 内 logger（`port/android/AndroidLog.cpp`）每条消息**逐行 flush** 写到 `filesDir/logs/game.log`，并镜像到 logcat 的 `OneLife` tag。
 
+日志能力包括：
+
+- 启动横幅：数据目录、内核/架构、日志路径；
+- GL 信息：上下文就绪后记录 vendor/renderer/version/extensions；
+- GL 错误轮询：`onelineLogGlError(tag)` 排空 `glGetError` 并归类记录；
+- 崩溃信号标记：`SIGSEGV/SIGABRT/SIGBUS/SIGFPE/SIGILL/SIGSTKFLT` 触发时先写持久崩溃标记，再交还系统生成 tombstone；
+- 日志按上游 `FileLog` 备份策略滚动，避免单文件无限增长。
+
 崩溃后的检测/采集**不依赖 App 进程存活**：
 
 - `scripts/collect-logs.sh` 通过 `adb` 在 App 外部拉取持久日志、全量/过滤 logcat、tombstone 与 ANR 列表；
-- 无需在 App 内注册崩溃处理器，采集脚本在进程被杀后仍可运行。
+- 采集脚本在进程被杀后仍可运行。
 
 ## 本地构建
 
