@@ -1,5 +1,40 @@
+diff --git a/game/Font.cpp b/game/Font.cpp
+index 6eabaa0..74d9214 100644
+--- a/game/Font.cpp
++++ b/game/Font.cpp
+@@ -1,6 +1,7 @@
+ #include "Font.h"
+ 
+ #include "minorGems/graphics/RGBAImage.h"
++#include "minorGems/util/log/AppLog.h"
+ 
+ #include <string.h>
+ 
+@@ -45,11 +46,19 @@ Font::Font( const char *inFileName, int inCharSpacing, int inSpaceWidth,
+ 
+ 
+     Image *spriteImage = readTGAFile( inFileName );
+-    
++
++    if( spriteImage == NULL ) {
++        AppLog::infoF( "Font: image load FAILED for %s", inFileName );
++        }
++    else {
++        AppLog::infoF( "Font: loaded %s (%dx%d)", inFileName,
++                       spriteImage->getWidth(), spriteImage->getHeight() );
++        }
++
+     if( spriteImage != NULL ) {
+-        
++
+         int width = spriteImage->getWidth();
+-        
++
+         int height = spriteImage->getHeight();
+         
+         int numPixels = width * height;
 diff --git a/game/platforms/SDL/gameSDL.cpp b/game/platforms/SDL/gameSDL.cpp
-index 59fe688..dbc73bc 100644
+index 59fe688..ba956b4 100644
 --- a/game/platforms/SDL/gameSDL.cpp
 +++ b/game/platforms/SDL/gameSDL.cpp
 @@ -19,13 +19,22 @@
@@ -46,8 +81,8 @@ index 59fe688..dbc73bc 100644
          
  
 +#ifndef __ANDROID__
-+    // On Android the durable file + logcat logger is installed by the decoupled
-+    // oneline-log module (port/log/oneline_log.cpp); do not replace it here.
++    // On Android the durable file + logcat logger is installed by the port
++    // glue (AndroidLog.cpp); do not replace it with a plain FileLog here.
      AppLog::setLog( new FileLog( "log.txt" ) );
 +#endif
      AppLog::setLoggingLevel( Log::DETAIL_LEVEL );
@@ -79,6 +114,14 @@ index 59fe688..dbc73bc 100644
  #elif defined(__mac__)
  
  // pbpaste command line trick found here:
+@@ -5824,6 +5862,7 @@ char runSteamGateClient() {
+ 
+ 
+ void quitGame() {
++    AppLog::info( "quitGame() called" );
+     exit( 0 );
+     }
+ 
 diff --git a/game/platforms/openGL/SpriteGL.cpp b/game/platforms/openGL/SpriteGL.cpp
 index b27b689..3cc90ef 100644
 --- a/game/platforms/openGL/SpriteGL.cpp
@@ -218,6 +261,18 @@ index ca579a6..71e63dc 100644
  	: mWide( inWide ), mHigh( inHigh ),
        mImageSizeSet( false ),
        mImageWide( inWide ), mImageHigh( inHigh ), 
+diff --git a/graphics/openGL/ScreenGL_SDL.cpp b/graphics/openGL/ScreenGL_SDL.cpp
+index c21d469..ff7aef0 100644
+--- a/graphics/openGL/ScreenGL_SDL.cpp
++++ b/graphics/openGL/ScreenGL_SDL.cpp
+@@ -1886,6 +1886,7 @@ void ScreenGL::start() {
+                     break;
+                 case SDL_QUIT: {
+                     // map to 27, escape
++                    AppLog::info( "SDL_QUIT received (mapped to Escape)" );
+                     int mouseX, mouseY;
+                     SDL_GetMouseState( &mouseX, &mouseY );
+ 
 diff --git a/graphics/openGL/glInclude.h b/graphics/openGL/glInclude.h
 index e477c43..d4c5c43 100644
 --- a/graphics/openGL/glInclude.h
