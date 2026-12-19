@@ -24,11 +24,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platforms;android-34
-            build-tools;34.0.0
-            ndk;27.0.12077973
-            cmake;3.22.1
+          packages: "platforms;android-34 build-tools;34.0.0 ndk;27.0.12077973 cmake;3.22.1"
 
       - name: Fetch pinned upstream sources
         run: bash scripts/fetch-upstream.sh
