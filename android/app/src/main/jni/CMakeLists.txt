@@ -83,9 +83,13 @@ add_subdirectory("${GL4ES_DIR}" "${CMAKE_BINARY_DIR}/gl4es-build")
 
 # Place gl4es output next to the other game libs so the Android packaging
 # step picks it up (gl4es defaults to its own source tree lib/ folder).
+# gl4es defaults to a ".so.1" suffix; the Android packaging glob only keeps
+# plain "*.so", so force a ".so" soname/output name.
 set_target_properties(GL PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    OUTPUT_NAME "GL"
+    SUFFIX ".so"
 )
 
 # ---------------------------------------------------------------------------
