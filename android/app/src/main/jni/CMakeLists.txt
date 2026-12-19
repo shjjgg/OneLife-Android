@@ -98,6 +98,9 @@ set_target_properties(main PROPERTIES
 )
 
 target_include_directories(main PRIVATE
+    # GLES overlay first: <GL/gl.h>, <GL/glu.h>, <GL/glut.h> resolve to
+    # the Android compatibility headers before upstream / NDK headers.
+    "${PORT_DIR}/gles"
     "${ONELIFE_UPSTREAM_DIR}/OneLife/gameSource"
     "${ONELIFE_UPSTREAM_DIR}/OneLife/commonSource"
     # Headers are included as "minorGems/...", so the include root is the
@@ -109,12 +112,11 @@ target_include_directories(main PRIVATE
     "${SDL2_SOURCE_DIR}/include"
     "${PORT_DIR}/android"
     "${PORT_DIR}/touch"
-    "${PORT_DIR}/gles"
 )
 
 target_compile_definitions(main PRIVATE
-    __ANDROID__=1
     ANDROID=1
+    GLES=1
     DISABLE_DISCORD=1
 )
 

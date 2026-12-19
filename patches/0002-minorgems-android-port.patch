@@ -1,5 +1,5 @@
 diff --git a/game/platforms/SDL/gameSDL.cpp b/game/platforms/SDL/gameSDL.cpp
-index 59fe688..02446b1 100644
+index 59fe688..dbc73bc 100644
 --- a/game/platforms/SDL/gameSDL.cpp
 +++ b/game/platforms/SDL/gameSDL.cpp
 @@ -19,13 +19,22 @@
@@ -56,6 +56,168 @@ index 59fe688..02446b1 100644
      AppLog::info( "New game starting up" );
      
  
+@@ -5532,6 +5554,22 @@ void launchURL( char *inURL ) {
+ 
+ 
+ 
++#elif defined(__ANDROID__)
++
++// Android clipboard: SDL1.2 compat headers do not expose the SDL2 clipboard
++// API. Clipboard copy/paste is non-critical for touch gameplay, so provide
++// no-op stubs here; the URL launcher is likewise a stub on this platform.
++char *getClipboardText() {
++    return stringDuplicate( "" );
++}
++
++void setClipboardText( const char * /*inText*/ ) {
++}
++
++void launchURL( char * /*inURL*/ ) {
++}
++
++
+ #elif defined(__mac__)
+ 
+ // pbpaste command line trick found here:
+diff --git a/game/platforms/openGL/SpriteGL.cpp b/game/platforms/openGL/SpriteGL.cpp
+index b27b689..3cc90ef 100644
+--- a/game/platforms/openGL/SpriteGL.cpp
++++ b/game/platforms/openGL/SpriteGL.cpp
+@@ -397,7 +397,8 @@ void SpriteGL::prepareDraw( int inFrame,
+                             char inLinearMagFilter,
+                             char inMipMapFilter,
+                             double inRotation, char inFlipH,
+-                            char inComputeCornerPos ) {
++                            char inComputeCornerPos,
++                            char inComputeTexCoords ) {
+     /*
+     printf( "Drawing sprite %d, r%f, (%f,%f), s%f, f%f\n",
+             (int)(this), inRotation, inPosition->mX, inPosition->mY, inScale,
+@@ -557,8 +558,8 @@ void SpriteGL::draw( int inFrame,
+                      char inFlipH ) {
+     
+     
+-    prepareDraw( inFrame, inPosition, inScale, inLinearMagFilter, 
+-                 inMipMapFilter
++    prepareDraw( inFrame, inPosition, inScale, inLinearMagFilter,
++                 inMipMapFilter,
+                  inRotation, inFlipH );
+ 
+     glVertexPointer( 2, GL_FLOAT, 0, squareVertices );
+@@ -628,9 +629,90 @@ void SpriteGL::draw( int inFrame,
+     }
+ 
+ 
++static Vector3D glesDummyPosition( 0, 0, 0 );
++
++
++void SpriteGL::draw( int inFrame,
++                     doublePair inCornerPos[4],
++                     FloatColor inCornerColors[4],
++                     char inLinearMagFilter,
++                     char inMipMapFilter ) {
++
++    prepareDraw( inFrame, &glesDummyPosition, 1, inLinearMagFilter,
++                 inMipMapFilter, 0, false, false );
++
++    squareVertices[0] = inCornerPos[0].x;
++    squareVertices[1] = inCornerPos[0].y;
++    squareVertices[2] = inCornerPos[1].x;
++    squareVertices[3] = inCornerPos[1].y;
++    squareVertices[4] = inCornerPos[3].x;
++    squareVertices[5] = inCornerPos[3].y;
++    squareVertices[6] = inCornerPos[2].x;
++    squareVertices[7] = inCornerPos[2].y;
++
++    for( int c=0; c<4; c++ ) {
++        int cDest = c;
++        if( c == 2 ) { cDest = 3; }
++        else if( c == 3 ) { cDest = 2; }
++        int start = cDest * 4;
++        squareColors[ start ]     = inCornerColors[c].r;
++        squareColors[ start + 1 ] = inCornerColors[c].g;
++        squareColors[ start + 2 ] = inCornerColors[c].b;
++        squareColors[ start + 3 ] = inCornerColors[c].a;
++    }
+ 
++    glVertexPointer( 2, GL_FLOAT, 0, squareVertices );
++    glColorPointer( 4, GL_FLOAT, 0, squareColors );
++    glTexCoordPointer( 2, GL_FLOAT, 0, squareTextureCoords );
++    glEnableClientState( GL_VERTEX_ARRAY );
++    glEnableClientState( GL_COLOR_ARRAY );
++    glEnableClientState( GL_TEXTURE_COORD_ARRAY );
+ 
++    glDrawArrays( GL_TRIANGLE_STRIP, 0, 4 );
+ 
++    glDisableClientState( GL_TEXTURE_COORD_ARRAY );
++    glDisableClientState( GL_COLOR_ARRAY );
++    glDisableClientState( GL_VERTEX_ARRAY );
++}
++
++
++void SpriteGL::draw( int inFrame,
++                     doublePair inCornerPos[4],
++                     doublePair inTexCoords[4],
++                     char inLinearMagFilter,
++                     char inMipMapFilter ) {
++
++    prepareDraw( inFrame, &glesDummyPosition, 1, inLinearMagFilter,
++                 inMipMapFilter, 0, false, false );
++
++    squareVertices[0] = inCornerPos[0].x;
++    squareVertices[1] = inCornerPos[0].y;
++    squareVertices[2] = inCornerPos[1].x;
++    squareVertices[3] = inCornerPos[1].y;
++    squareVertices[4] = inCornerPos[3].x;
++    squareVertices[5] = inCornerPos[3].y;
++    squareVertices[6] = inCornerPos[2].x;
++    squareVertices[7] = inCornerPos[2].y;
++
++    squareTextureCoords[0] = inTexCoords[0].x;
++    squareTextureCoords[1] = inTexCoords[0].y;
++    squareTextureCoords[2] = inTexCoords[1].x;
++    squareTextureCoords[3] = inTexCoords[1].y;
++    squareTextureCoords[4] = inTexCoords[3].x;
++    squareTextureCoords[5] = inTexCoords[3].y;
++    squareTextureCoords[6] = inTexCoords[2].x;
++    squareTextureCoords[7] = inTexCoords[2].y;
++
++    glVertexPointer( 2, GL_FLOAT, 0, squareVertices );
++    glTexCoordPointer( 2, GL_FLOAT, 0, squareTextureCoords );
++    glEnableClientState( GL_VERTEX_ARRAY );
++    glEnableClientState( GL_TEXTURE_COORD_ARRAY );
++
++    glDrawArrays( GL_TRIANGLE_STRIP, 0, 4 );
++
++    glDisableClientState( GL_TEXTURE_COORD_ARRAY );
++    glDisableClientState( GL_VERTEX_ARRAY );
++}
+ 
+ 
+ #else
+diff --git a/graphics/openGL/ScreenGL.cpp b/graphics/openGL/ScreenGL.cpp
+index ca579a6..71e63dc 100644
+--- a/graphics/openGL/ScreenGL.cpp
++++ b/graphics/openGL/ScreenGL.cpp
+@@ -102,13 +102,16 @@ int mapGLUTKeyToMG( int inGLUTKey );
+ 
+ 
+ 
+-ScreenGL::ScreenGL( int inWide, int inHigh, char inFullScreen, 
++ScreenGL::ScreenGL( int inWide, int inHigh, char inFullScreen,
++                    char inDoNotChangeNativeResolution,
+                     unsigned int inMaxFrameRate,
+                     char inRecordEvents,
++                    const char *inCustomRecordedGameData,
++                    const char *inHashSalt,
+ 					const char *inWindowName,
+ 					KeyboardHandlerGL *inKeyHandler,
+ 					MouseHandlerGL *inMouseHandler,
+-					SceneHandlerGL *inSceneHandler  ) 
++					SceneHandlerGL *inSceneHandler  )
+ 	: mWide( inWide ), mHigh( inHigh ),
+       mImageSizeSet( false ),
+       mImageWide( inWide ), mImageHigh( inHigh ), 
 diff --git a/graphics/openGL/glInclude.h b/graphics/openGL/glInclude.h
 index e477c43..d4c5c43 100644
 --- a/graphics/openGL/glInclude.h

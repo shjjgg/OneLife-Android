@@ -124,7 +124,9 @@ set(MINORGEMS_SOURCES
     crypto/keyExchange/curve25519.cpp
 
     # OpenGL platform layer (patched for SDL2 + GLES1 on Android)
-    graphics/openGL/ScreenGL.cpp
+    # ScreenGL.cpp is the GLUT/desktop implementation. The SDL backend
+    # ScreenGL_SDL.cpp already implements the ScreenGL methods on Android,
+    # so the desktop TU must not be compiled (duplicate symbols otherwise).
     graphics/openGL/ScreenGL_SDL.cpp
     graphics/openGL/SingleTextureGL.cpp
     game/platforms/SDL/gameSDL.cpp
